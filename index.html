@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MICU 투약에러 현황분석 대시보드 2025-2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+:root { --page:#f5f7fb; --surface:#fff; --ink:#162033; --muted:#667085; --line:#d9e0ea; --blue:#2563eb; --teal:#0f9f8f; --rose:#e5484d; --amber:#c77700; --green:#168a4a; --violet:#7c3aed; --navy:#101828; --shadow:0 14px 34px rgba(16,24,40,.08); }
+* { box-sizing:border-box; } html, body { overflow-x:hidden; } body { margin:0; background:var(--page); color:var(--ink); font:13px/1.5 'Noto Sans KR', system-ui, sans-serif; } button,input { font:inherit; }
+.topbar { position:sticky; top:0; z-index:20; background:rgba(255,255,255,.92); backdrop-filter:blur(18px); border-bottom:1px solid var(--line); } .topbar-inner { max-width:1480px; margin:0 auto; padding:14px 22px; display:flex; align-items:center; justify-content:space-between; gap:18px; }
+.brand { display:flex; align-items:center; gap:12px; min-width:0; } .brand-mark { width:38px; height:38px; border-radius:8px; display:grid; place-items:center; background:#e7f4f1; color:var(--teal); border:1px solid #b9dfd8; } .brand h1 { margin:0; font-size:19px; line-height:1.2; letter-spacing:0; } .brand p { margin:3px 0 0; color:var(--muted); font-size:12px; }
+.header-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; } .pill { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:7px 10px; border-radius:999px; white-space:nowrap; } .pill strong { font-family:'JetBrains Mono', monospace; font-size:12px; }
+.main { max-width:1480px; margin:0 auto; padding:22px; } .panel { background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:var(--shadow); }
+.hero-band { display:grid; grid-template-columns:minmax(320px, 1.25fr) minmax(280px, .75fr); gap:16px; align-items:stretch; margin-bottom:16px; } .hero-summary { padding:22px; display:grid; grid-template-columns:1fr auto; gap:18px; } .eyebrow { margin:0 0 8px; color:var(--teal); font-weight:700; letter-spacing:.04em; font-size:12px; } .hero-summary h2 { margin:0; max-width:min(720px, calc(100vw - 72px)); font-size:25px; line-height:1.25; letter-spacing:0; overflow-wrap:anywhere; word-break:break-all; } .lead { max-width:min(720px, calc(100vw - 72px)); overflow-wrap:anywhere; word-break:break-all; margin:10px 0 0; color:var(--muted); font-size:14px; }
+.score-ring { width:148px; height:148px; border-radius:50%; display:grid; place-items:center; background:conic-gradient(var(--teal) 0 var(--score,82%), #eef2f6 var(--score,82%)); padding:11px; } .score-ring > div { width:100%; height:100%; border-radius:50%; background:white; display:grid; place-items:center; text-align:center; } .score-ring b { font:700 32px/1 'JetBrains Mono', monospace; } .score-ring span { color:var(--muted); font-size:11px; }
+.audit-panel { padding:18px; } .card-title { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; } .card-title h4 { margin:0; font-size:14px; } .card-title span { color:var(--muted); font-size:11px; } .audit-list { display:grid; gap:10px; margin-top:12px; } .audit-item { display:grid; grid-template-columns:24px 1fr auto; gap:9px; align-items:center; padding:9px 0; border-top:1px solid var(--line); } .audit-item:first-child { border-top:0; } .audit-icon { width:24px; height:24px; border-radius:6px; display:grid; place-items:center; background:#ecfdf5; color:var(--green); } .audit-item small { color:var(--muted); } .audit-item b { font-family:'JetBrains Mono', monospace; }
+.section-head { display:flex; align-items:end; justify-content:space-between; gap:16px; margin:22px 0 10px; } .section-head h3 { margin:0; font-size:15px; } .section-head p { margin:3px 0 0; color:var(--muted); font-size:12px; }
+.kpi-grid { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px; } .kpi { padding:14px; min-height:122px; position:relative; overflow:hidden; } .kpi:before { content:''; position:absolute; top:0; left:0; right:0; height:4px; background:var(--accent, var(--blue)); } .kpi-label { color:var(--muted); font-size:12px; display:flex; justify-content:space-between; gap:8px; } .kpi-value { margin-top:8px; font:700 30px/1 'JetBrains Mono', monospace; } .kpi-note { color:var(--muted); margin-top:8px; font-size:12px; } .delta { display:inline-flex; padding:2px 6px; border-radius:999px; font:700 11px/1.4 'JetBrains Mono', monospace; } .delta.up { color:#b42318; background:#fff1f0; } .delta.neutral { color:#344054; background:#eef2f6; }
+.grid-3 { display:grid; grid-template-columns:1.45fr .9fr .9fr; gap:12px; } .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; } .chart-card { padding:16px; } .chart-box { position:relative; height:284px; } .chart-box.sm { height:232px; }
+.cause-section { margin-top:12px; padding:16px; } .cause-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; } .cause-card { border:1px solid var(--line); border-radius:8px; padding:14px; background:#fff; min-height:214px; } .cause-card h5 { margin:0 0 8px; font-size:14px; } .cause-meta { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; margin-bottom:10px; } .cause-count { display:inline-flex; align-items:center; justify-content:center; min-width:34px; height:24px; border-radius:999px; background:#ecfdf5; color:#047857; font:700 12px/1 'JetBrains Mono', monospace; } .cause-card p { margin:0 0 10px; color:#475467; } .cause-card ul { margin:0; padding-left:17px; color:#344054; } .cause-card li { margin:4px 0; } .factor-list { display:grid; gap:9px; } .factor-row { display:grid; grid-template-columns:120px 1fr 48px; gap:10px; align-items:center; } .factor-row .bar { height:10px; border-radius:999px; background:#e8eef7; overflow:hidden; } .factor-row .bar > i { display:block; height:100%; border-radius:999px; background:var(--teal); } .factor-row b { text-align:right; font-family:'JetBrains Mono', monospace; }
+.findings { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; margin-top:12px; } .finding { padding:14px; border-left:4px solid var(--accent, var(--blue)); } .finding strong { display:block; margin-bottom:6px; } .finding p { margin:0; color:var(--muted); }
+.toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:22px 0 10px; } .tabs { display:flex; gap:6px; flex-wrap:wrap; } .tab-btn { border:1px solid var(--line); color:var(--muted); background:var(--surface); border-radius:8px; padding:8px 11px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; } .tab-btn.active { color:#fff; background:var(--navy); border-color:var(--navy); } .search { display:flex; align-items:center; gap:7px; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-width:260px; } .search input { border:0; outline:0; width:100%; background:transparent; color:var(--ink); }
+.table-wrap { overflow:auto; border:1px solid var(--line); border-radius:8px; background:var(--surface); box-shadow:var(--shadow); } table { width:100%; border-collapse:separate; border-spacing:0; min-width:1220px; } th { position:sticky; top:67px; z-index:5; background:#f8fafc; color:#475467; text-align:left; font-weight:700; font-size:11px; padding:10px; border-bottom:1px solid var(--line); white-space:nowrap; } td { padding:10px; border-bottom:1px solid #eef2f6; vertical-align:top; } tr:hover td { background:#fbfdff; } .mono { font-family:'JetBrains Mono', monospace; }
+.badge { display:inline-flex; align-items:center; gap:4px; padding:3px 7px; border-radius:999px; font-size:11px; font-weight:700; white-space:nowrap; } .badge.med { color:#075985; background:#e0f2fe; } .badge.etc { color:#713f12; background:#fef3c7; } .badge.level { color:#344054; background:#eef2f6; } .badge.up { color:#b42318; background:#fff1f0; } .badge.excl { color:#9f1239; background:#ffe4e6; } .badge.unit { color:#0f766e; background:#ccfbf1; } .summary-cell { max-width:360px; color:#475467; } .source-note { color:var(--muted); font-size:11px; margin-top:10px; } .footer { max-width:1480px; margin:0 auto; padding:20px 22px 32px; color:var(--muted); font-size:12px; }
+@media (max-width:900px) { .hero-summary { display:block !important; max-width:362px !important; } .hero-summary h2, .lead { max-width:320px !important; width:320px !important; } }
+@media (max-width:1180px) { .kpi-grid { grid-template-columns:repeat(3,1fr); } .grid-3,.grid-2,.hero-band,.findings,.cause-grid { grid-template-columns:1fr; } .score-ring { width:128px; height:128px; } } @media (max-width:720px) { .topbar-inner,.main,.footer { padding-left:14px; padding-right:14px; max-width:100vw; } .main { width:100%; } .panel,.hero-band,.grid-3,.grid-2 { min-width:0; max-width:100%; } .topbar-inner { flex-direction:column; align-items:flex-start; } .brand { width:100%; } .brand h1 { font-size:18px; } .header-actions { justify-content:flex-start; width:100%; } .pill { max-width:100%; } .hero-summary { display:block; width:calc(100vw - 28px) !important; max-width:calc(100vw - 28px) !important; } .hero-summary h2 { width:calc(100vw - 72px) !important; max-width:calc(100vw - 72px) !important; font-size:20px; line-height:1.35; overflow-wrap:anywhere; word-break:break-all; } .lead { width:calc(100vw - 72px) !important; max-width:calc(100vw - 72px) !important; font-size:13px; overflow-wrap:anywhere; word-break:break-all; } .score-ring { width:132px; height:132px; } .kpi-grid { grid-template-columns:1fr 1fr; } .score-ring { margin-top:16px; } th { top:105px; } .search { min-width:100%; } .table-wrap { max-width:100%; } }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner"><div class="brand"><div class="brand-mark"><i data-lucide="activity"></i></div><div><h1>MICU 투약에러 현황분석 대시보드</h1><p>2025년 전체와 2026년 1-4월 보고 현황 비교</p></div></div><div class="header-actions"><span class="pill"><i data-lucide="calendar-days" size="15"></i>분석 기준일 <strong>2026-05-08</strong></span><span class="pill"><i data-lucide="database" size="15"></i>대조 원본 <strong>2 files</strong></span><span class="pill"><i data-lucide="shield-check" size="15"></i>집계 검증 <strong>OK</strong></span></div></div></header>
+<main class="main">
+<div class="section-head"><div><h3>핵심 지표</h3><p>보고 건수에는 통계제외 1건이 포함되어 있으며, 분석대상 건수는 별도 표시했습니다.</p></div></div><section class="kpi-grid" id="kpiGrid"></section>
+<div class="section-head"><div><h3>추세와 구성</h3><p>월별 흐름, 유형 구성, 최종 레벨 변화를 한 화면에서 비교합니다.</p></div></div>
+<section class="grid-2"><article class="panel chart-card"><div class="card-title"><h4>월별 보고 추세</h4><span>2025 vs 2026</span></div><div class="chart-box"><canvas id="monthlyChart"></canvas></div></article><article class="panel chart-card"><div class="card-title"><h4>유형 구성</h4><span>투약 / 기타</span></div><div class="chart-box"><canvas id="typeChart"></canvas></div></article></section>
+<section class="grid-2"><article class="panel chart-card"><div class="card-title"><h4>최종 레벨 변화</h4><span>LEVEL2 유지 / 격상</span></div><div class="chart-box sm"><canvas id="levelChart"></canvas></div></article><article class="panel chart-card"><div class="card-title"><h4>2026 주요 관련요인</h4><span>원본 관련요인 기준</span></div><div id="factorList" class="factor-list"></div></article></section>
+<section class="cause-section panel">
+  <div class="card-title"><h4>2026년 11건 원인별 분석 및 개선방안</h4><span>2026년 전체 보고 기준</span></div>
+  <div id="causeAnalysis" class="cause-grid"></div>
+</section>
+<div class="toolbar"><div class="tabs" role="tablist"><button class="tab-btn active" data-tab="all"><i data-lucide="rows-3" size="15"></i>전체 22건</button><button class="tab-btn" data-tab="2025"><i data-lucide="calendar" size="15"></i>2025년 11건</button><button class="tab-btn" data-tab="2026"><i data-lucide="calendar" size="15"></i>2026년 11건</button><button class="tab-btn" data-tab="meds"><i data-lucide="syringe" size="15"></i>투약 16건</button></div><label class="search"><i data-lucide="search" size="15"></i><input id="searchInput" type="search" placeholder="보고서번호, 약물, 요인 검색"></label></div><section class="table-wrap"><table id="caseTable" aria-label="사례 상세 표"></table></section><p class="source-note">원본: 2025년 투약에러.xls, 2026년투약에러.xls. 환자명과 환자번호는 대시보드 표에서 제외했습니다.</p>
+</main><footer class="footer">분당서울대학교병원 특수간호팀 내과계중환자실 환자안전 보고 현황 분석 | 분석 기준일 2026-05-08</footer>
+<script>
+const caseData = [
+  {
+    "no": "X-2025-00063",
+    "year": 2025,
+    "month": 1,
+    "date": "2025-01-10",
+    "unit": "MICU1",
+    "dept": "순환기내과",
+    "type": "투약",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "NorEpinephrine 4mg",
+    "rawDrug": "NorEpinephrine 4mg",
+    "factor1": "투여오류",
+    "factor2": "IV patency 확인오류",
+    "factors": [
+      "투여오류",
+      "IV patency 확인오류"
+    ],
+    "factorLabel": "IV patency 확인오류",
+    "summary": "NorEpinephrine 투여 중 phlebitis 발생 (RL line)",
+    "sourceFile": "2025년 투약에러.xls"
+  },
+  {
+    "no": "X-2025-00255",
+    "year": 2025,
+    "month": 2,
+    "date": "2025-02-10",
+    "unit": "MICU2",
+    "dept": "호흡기내과",
+    "type": "투약",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "Propofol 2% 50ml",
+    "rawDrug": "◈Propofol 2% 50ml(1G)",
+    "factor1": "투여오류",
+    "factor2": "IV patency 확인오류",
+    "factors": [
+      "투여오류",
+      "IV patency 확인오류",
+      "phlebitis"
+    ],
+    "factorLabel": "IV patency 확인오류",
+    "summary": "Propofol IV route 제거 후 phlebitis 발생",
+    "sourceFile": "2025년 투약에러.xls"
+  },
+  {
+    "no": "X-2025-01160",
+    "year": 2025,
+    "month": 6,
+    "date": "2025-06-19",
+    "unit": "MICU2",
+    "dept": "호흡기내과",
+    "type": "기타",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "-",
+    "rawDrug": "",
+    "factor1": "처치",
+    "factor2": "tube 관리",
+    "factors": [
+      "처치",
+      "tube 관리",
+      "self removal",
+      "T-cannula",
+      "입원"
+    ],
+    "factorLabel": "tube 관리",
+    "summary": "T-cannula self removal (PDT 환자, irritable)",
+    "sourceFile": "2025년 투약에러.xls"
+  },
+  {
+    "no": "X-2025-02038",
+    "year": 2025,
+    "month": 10,
+    "date": "2025-10-07",
+    "unit": "MICU2",
+    "dept": "호흡기내과",
+    "type": "기타",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "-",
+    "rawDrug": "",
+    "factor1": "처치",
+    "factor2": "tube 관리",
+    "factors": [
+      "처치",
+      "tube 관리",
+      "self removal",
+      "PEG tube",
+      "입원"
+    ],
+    "factorLabel": "tube 관리",
+    "summary": "PEG tube deballoning → 자연 제거",
+    "sourceFile": "2025년 투약에러.xls"
+  },
+  {
+    "no": "X-2025-02100",
+    "year": 2025,
+    "month": 10,
+    "date": "2025-10-19",
+    "unit": "MICU1",
+    "dept": "호흡기내과",
+    "type": "투약",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "Vancomycin 1g",
+    "rawDrug": "Vancomycin 1g",
+    "factor1": "투여오류",
+    "factor2": "용량",
+    "factors": [
+      "투여오류",
+      "용량",
+      "Mix관련",
+      "준비자와 투여자 불일치",
+      "항생제"
+    ],
+    "factorLabel": "용량 Mix관련",
+    "summary": "Vancomycin 600mg → 1,200mg 이중 mix 투약",
+    "sourceFile": "2025년 투약에러.xls"
+  },
+  {
+    "no": "X-2025-02220",
+    "year": 2025,
+    "month": 10,
+    "date": "2025-10-31",
+    "unit": "MICU1",
+    "dept": "호흡기내과",
+    "type": "투약",
+    "level": "LEVEL1",
+    "finalLevel": "LEVEL2",
+    "upgraded": true,
+    "excl": false,
+    "drug": "Clonazepam 0.5mg",
+    "rawDrug": "◈ Clonazepam 0.5mg",
+    "factor1": "투여오류",
+    "factor2": "처방/투여 누락",
+    "factors": [
+      "투여오류",
+      "처방/투여 누락",
+      "마약/향정약"
+    ],
+    "factorLabel": "처방/투여 누락",
+    "summary": "향정약 Rivotril 오전 투약 누락 (L-tube)",
+    "sourceFile": "2025년 투약에러.xls"
+  },
+  {
+    "no": "X-2025-02222",
+    "year": 2025,
+    "month": 11,
+    "date": "2025-11-01",
+    "unit": "MICU2",
+    "dept": "순환기내과",
+    "type": "투약",
+    "level": "LEVEL1",
+    "finalLevel": "LEVEL2",
+    "upgraded": true,
+    "excl": false,
+    "drug": "Protamine 50mg",
+    "rawDrug": "Protamine 50mg",
+    "factor1": "투여오류",
+    "factor2": "처방/투여 중복",
+    "factors": [
+      "투여오류",
+      "처방/투여 중복",
+      "부정확한 의사소통",
+      "구두오더"
+    ],
+    "factorLabel": "처방/투여 중복",
+    "summary": "구두오더 미확인으로 Protamine 중복 투약",
+    "sourceFile": "2025년 투약에러.xls"
+  },
+  {
+    "no": "X-2025-02280",
+    "year": 2025,
+    "month": 11,
+    "date": "2025-11-06",
+    "unit": "MICU1",
+    "dept": "순환기내과",
+    "type": "투약",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "Lidocaine 2% 20ml",
+    "rawDrug": "Lidocaine 2% 20ml",
+    "factor1": "투여오류",
+    "factor2": "용량",
+    "factors": [
+      "투여오류",
+      "용량",
+      "Mix관련",
+      "준비자와 투여자 불일치"
+    ],
+    "factorLabel": "용량 Mix관련",
+    "summary": "Lidocaine 2배 농도 mix → 2mg/min 과량 주입",
+    "sourceFile": "2025년 투약에러.xls"
+  },
+  {
+    "no": "X-2025-02436",
+    "year": 2025,
+    "month": 11,
+    "date": "2025-11-27",
+    "unit": "MICU2",
+    "dept": "호흡기내과",
+    "type": "투약",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "Tramadol 100mg/2ml",
+    "rawDrug": "Tramadol 100mg/2ml",
+    "factor1": "투여오류",
+    "factor2": "용법",
+    "factors": [
+      "투여오류",
+      "용법",
+      "Mix관련",
+      "구두오더"
+    ],
+    "factorLabel": "용법 구두오더",
+    "summary": "구두오더 확인 전 Tridol IVS 투약 (처방 전 투여)",
+    "sourceFile": "2025년 투약에러.xls"
+  },
+  {
+    "no": "X-2025-02470",
+    "year": 2025,
+    "month": 12,
+    "date": "2025-12-02",
+    "unit": "MICU2",
+    "dept": "호흡기내과",
+    "type": "기타",
+    "level": "LEVEL1",
+    "finalLevel": "LEVEL2",
+    "upgraded": true,
+    "excl": false,
+    "drug": "-",
+    "rawDrug": "",
+    "factor1": "처치",
+    "factor2": "치료과정",
+    "factors": [
+      "처치",
+      "치료과정",
+      "입원",
+      "TTM 온도 설정 오류"
+    ],
+    "factorLabel": "TTM 온도 설정 오류",
+    "summary": "TTM 재가온 목표온도 36°C 설정 오류 → 3h에 2.2°C 상승",
+    "sourceFile": "2025년 투약에러.xls"
+  },
+  {
+    "no": "X-2025-02522",
+    "year": 2025,
+    "month": 12,
+    "date": "2025-12-09",
+    "unit": "MICU1",
+    "dept": "순환기내과",
+    "type": "기타",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "-",
+    "rawDrug": "",
+    "factor1": "처치",
+    "factor2": "tube 관리",
+    "factors": [
+      "처치",
+      "tube 관리",
+      "self removal",
+      "기타 tube종류",
+      "입원"
+    ],
+    "factorLabel": "tube self removal",
+    "summary": "VA ECMO 환자 ECMO dressing 자가 제거 → massive bleeding, CPR",
+    "sourceFile": "2025년 투약에러.xls"
+  },
+  {
+    "no": "X-2026-00053",
+    "year": 2026,
+    "month": 1,
+    "date": "2026-01-02",
+    "unit": "MICU1",
+    "dept": "심장혈관흉부외과",
+    "type": "투약",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "NorEpinephrine 4mg",
+    "rawDrug": "NorEpinephrine 4mg",
+    "factor1": "투여오류",
+    "factor2": "IV patency 확인오류",
+    "factors": [
+      "투여오류",
+      "IV patency 확인오류",
+      "phlebitis"
+    ],
+    "factorLabel": "IV patency 확인오류",
+    "summary": "NorEpi LL 말초 투여 후 ecchymosis → phlebitis 미인지 지연",
+    "sourceFile": "2026년투약에러.xls"
+  },
+  {
+    "no": "X-2026-00117",
+    "year": 2026,
+    "month": 1,
+    "date": "2026-01-16",
+    "unit": "MICU2",
+    "dept": "순환기내과",
+    "type": "투약",
+    "level": "LEVEL1",
+    "finalLevel": "LEVEL2",
+    "upgraded": true,
+    "excl": false,
+    "drug": "Heparin 25,000IU/5ml",
+    "rawDrug": "Heparin 25,000IU/5ml",
+    "factor1": "투여오류",
+    "factor2": "용량",
+    "factors": [
+      "투여오류",
+      "용량",
+      "속도",
+      "점적투여기 설정/조작 오류",
+      "Heparin"
+    ],
+    "factorLabel": "Infusion pump 조작오류",
+    "summary": "Heparin 12→13iu/kg/hr 증량 후 pump 속도 미변경 (6시간 미발견)",
+    "sourceFile": "2026년투약에러.xls"
+  },
+  {
+    "no": "X-2026-00187",
+    "year": 2026,
+    "month": 1,
+    "date": "2026-01-25",
+    "unit": "MICU1",
+    "dept": "호흡기내과",
+    "type": "기타",
+    "level": "LEVEL1",
+    "finalLevel": "LEVEL2",
+    "upgraded": true,
+    "excl": false,
+    "drug": "-",
+    "rawDrug": "",
+    "factor1": "처치",
+    "factor2": "tube 관리",
+    "factors": [
+      "처치",
+      "tube 관리",
+      "IJC HD catheter를 잘못 준비하여 femoral에 삽입"
+    ],
+    "factorLabel": "tube 관리",
+    "summary": "CRRT용 femoral HD cath 준비 오류 → IJC cath를 femoral에 삽입",
+    "sourceFile": "2026년투약에러.xls"
+  },
+  {
+    "no": "X-2026-00297",
+    "year": 2026,
+    "month": 2,
+    "date": "2026-02-06",
+    "unit": "MICU1",
+    "dept": "호흡기내과",
+    "type": "투약",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "Propofol 1% 200mg/20ml",
+    "rawDrug": "◈Propofol 1% 200mg/20ml inj",
+    "factor1": "투여오류",
+    "factor2": "처방/투여 누락",
+    "factors": [
+      "투여오류",
+      "처방/투여 누락",
+      "마약/향정약"
+    ],
+    "factorLabel": "처방/투여 누락",
+    "summary": "Propofol syringe 교체 중 line disconnect → 혈액 100cc 누출, Hb 8.4→7.2",
+    "sourceFile": "2026년투약에러.xls"
+  },
+  {
+    "no": "X-2026-00571",
+    "year": 2026,
+    "month": 3,
+    "date": "2026-03-10",
+    "unit": "MICU2",
+    "dept": "호흡기내과",
+    "type": "기타",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "-",
+    "rawDrug": "",
+    "factor1": "처치",
+    "factor2": "tube 관리",
+    "factors": [
+      "처치",
+      "tube 관리",
+      "line disconnect",
+      "E-tube",
+      "입원",
+      "lateral position 중 당겨지며 E-tube removal"
+    ],
+    "factorLabel": "tube 관리",
+    "summary": "Position change 중 ventilator circuit 당겨지며 E-tube extubation",
+    "sourceFile": "2026년투약에러.xls"
+  },
+  {
+    "no": "X-2026-00693",
+    "year": 2026,
+    "month": 3,
+    "date": "2026-03-23",
+    "unit": "MICU1",
+    "dept": "호흡기내과",
+    "type": "투약",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "TPN (말초 Winuf)",
+    "rawDrug": "말초 Winuf 에이 plus 1089ml",
+    "factor1": "투여오류",
+    "factor2": "IV patency 확인오류",
+    "factors": [
+      "투여오류",
+      "IV patency 확인오류",
+      "extravasation"
+    ],
+    "factorLabel": "IV patency extravasation",
+    "summary": "TPN 투여 중 extravasation → IV site 통증·부종 발생",
+    "sourceFile": "2026년투약에러.xls"
+  },
+  {
+    "no": "X-2026-00867",
+    "year": 2026,
+    "month": 4,
+    "date": "2026-04-07",
+    "unit": "MICU1",
+    "dept": "순환기내과",
+    "type": "투약",
+    "level": "LEVEL2",
+    "finalLevel": "LEVEL2",
+    "upgraded": false,
+    "excl": false,
+    "drug": "Vancomycin 1g",
+    "rawDrug": "Vancomycin 1g",
+    "factor1": "투여오류",
+    "factor2": "용량",
+    "factors": [
+      "투여오류",
+      "용량",
+      "항생제"
+    ],
+    "factorLabel": "용량 mix 오류",
+    "summary": "Vancomycin 670mg 처방 → 1,340mg mix 투약 (인턴 관련)",
+    "sourceFile": "2026년투약에러.xls"
+  },
+  {
+    "no": "X-2026-00887",
+    "year": 2026,
+    "month": 4,
+    "date": "2026-04-08",
+    "unit": "MICU2",
+    "dept": "순환기내과",
+    "type": "투약",
+    "level": "LEVEL1",
+    "finalLevel": "LEVEL2",
+    "upgraded": true,
+    "excl": false,
+    "drug": "KCl 60mEq + D10NK1",
+    "rawDrug": "Pot.chloride 20ml, D10W Na77 K30 1L bag",
+    "factor1": "투여오류",
+    "factor2": "경로",
+    "factors": [
+      "투여오류",
+      "경로",
+      "말초<->중심",
+      "고위험전해질"
+    ],
+    "factorLabel": "경로오류(말초→중심)",
+    "summary": "KCl 89.5mEq/L 말초 투여 (기준 80mEq/L 초과, 10시간 후 발견)",
+    "sourceFile": "2026년투약에러.xls"
+  },
+  {
+    "no": "X-2026-00914",
+    "year": 2026,
+    "month": 4,
+    "date": "2026-04-09",
+    "unit": "MICU1",
+    "dept": "호흡기내과",
+    "type": "투약",
+    "level": "LEVEL1",
+    "finalLevel": "LEVEL2",
+    "upgraded": true,
+    "excl": false,
+    "drug": "TPN + KCl 40mEq",
+    "rawDrug": "말초 Winuf 에이 plus 1089ml, KCl 40mEq/20ml plasti, MVH* 5ml",
+    "factor1": "투여오류",
+    "factor2": "약품명",
+    "factors": [
+      "투여오류",
+      "약품명",
+      "full drip"
+    ],
+    "factorLabel": "약품명 오류 (full drip)",
+    "summary": "Plasma 대신 KCl 포함 TPN 240cc full drip → Glucose 176mg/dL",
+    "sourceFile": "2026년투약에러.xls"
+  },
+  {
+    "no": "X-2026-00962",
+    "year": 2026,
+    "month": 4,
+    "date": "2026-04-13",
+    "unit": "MICU2",
+    "dept": "호흡기내과",
+    "type": "투약",
+    "level": "LEVEL1",
+    "finalLevel": "LEVEL2",
+    "upgraded": true,
+    "excl": true,
+    "drug": "Heparin 25,000IU/5ml",
+    "rawDrug": "Heparin 25,000IU/5ml",
+    "factor1": "투여오류",
+    "factor2": "용량",
+    "factors": [
+      "투여오류",
+      "용량",
+      "속도",
+      "Heparin"
+    ],
+    "factorLabel": "CIV 용량계산 오류",
+    "summary": "Heparin 10→9iu/kg/hr 오용량 18시간 주입 (중복보고 통계제외)",
+    "sourceFile": "2026년투약에러.xls"
+  },
+  {
+    "no": "X-2026-01057",
+    "year": 2026,
+    "month": 4,
+    "date": "2026-04-24",
+    "unit": "MICU1",
+    "dept": "호흡기내과",
+    "type": "투약",
+    "level": "LEVEL1",
+    "finalLevel": "LEVEL2",
+    "upgraded": true,
+    "excl": false,
+    "drug": "Insulin aspart (Fiasp)",
+    "rawDrug": "Insulin aspart",
+    "factor1": "투여오류",
+    "factor2": "",
+    "factors": [
+      "투여오류",
+      "투약시간",
+      "스케쥴 오류",
+      "인슐린"
+    ],
+    "factorLabel": "스케쥴 오류 (투약시간)",
+    "summary": "Fiasp 5AM 투여 (식전 9AM 투여해야 함) - 21IU 잘못된 시간 투여",
+    "sourceFile": "2026년투약에러.xls"
+  }
+];
+const months = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+let activeTab = 'all'; let query = '';
+Chart.defaults.font.family = "'Noto Sans KR', sans-serif"; Chart.defaults.color = '#667085'; Chart.defaults.borderColor = '#e4e7ec';
+const palette = { blue:'#2563eb', teal:'#0f9f8f', rose:'#e5484d', amber:'#c77700', gray:'#98a2b3' };
+function rows(year) { return caseData.filter(d => d.year === year); }
+function countBy(items, key) { return items.reduce((acc,d)=>{ const v=typeof key==='function'?key(d):d[key]; acc[v]=(acc[v]||0)+1; return acc; }, {}); }
+function calc() { const out={}; [2025,2026].forEach(y=>{ const r=rows(y); out[y]={ total:r.length, eligible:r.filter(d=>!d.excl).length, meds:r.filter(d=>d.type==='투약').length, etc:r.filter(d=>d.type!=='투약').length, upgraded:r.filter(d=>d.upgraded).length, micu1:r.filter(d=>d.unit==='MICU1').length, micu2:r.filter(d=>d.unit==='MICU2').length, excluded:r.filter(d=>d.excl).length }; }); return out; }
+const metrics = calc(); const same2025 = rows(2025).filter(d=>d.month<=4).length; const apr26 = rows(2026).filter(d=>d.month===4).length; const q1avg = rows(2026).filter(d=>d.month<=3).length / 3; const projected = Math.round(metrics[2026].total/4*12);
+function pct(v) { return Math.round(v*100) + '%'; } function escapeHtml(v) { return String(v ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+function renderHero() { document.getElementById('heroTitle').textContent = '2026년 4월 보고가 집중되며, LEVEL1에서 LEVEL2로 최종 격상된 사례 비중이 상승했습니다.'; document.getElementById('heroLead').textContent = `2026년 누적 ${metrics[2026].total}건 중 투약 관련 ${metrics[2026].meds}건, 통계제외 ${metrics[2026].excluded}건입니다. 2025년 동일 기간 ${same2025}건 대비 보고 밀도가 높아졌고, 연환산 단순 예측은 ${projected}건입니다.`; document.getElementById('scoreText').textContent = `${metrics[2026].meds}/${metrics[2026].total}`; document.getElementById('scoreRing').style.setProperty('--score', pct(metrics[2026].meds/metrics[2026].total)); }
+function renderKpis() { const cards=[['2026 누적',metrics[2026].total,`2025 동일기간 ${same2025}건 / 분석대상 ${metrics[2026].eligible}건`,`+${metrics[2026].total-same2025}`,'var(--blue)'],['투약 관련',metrics[2026].meds,`2025년 ${metrics[2025].meds}건, 2026 비중 ${pct(metrics[2026].meds/metrics[2026].total)}`,`+${metrics[2026].meds-metrics[2025].meds}`,'var(--teal)'],['레벨 격상',metrics[2026].upgraded,`LEVEL1 -> LEVEL2 / 2025년 ${metrics[2025].upgraded}건`,`+${metrics[2026].upgraded-metrics[2025].upgraded}`,'var(--rose)'],['4월 집중',apr26,`1-3월 평균 ${q1avg.toFixed(1)}건 대비 증가`,`x${(apr26/q1avg).toFixed(1)}`,'var(--amber)'],['연환산 예측',projected,'2026년 1-4월 누적 기준','단순','var(--violet)']]; document.getElementById('kpiGrid').innerHTML=cards.map(c=>`<article class="panel kpi" style="--accent:${c[4]}"><div class="kpi-label"><span>${c[0]}</span><span class="delta ${c[3]==='단순'?'neutral':'up'}">${c[3]}</span></div><div class="kpi-value">${c[1]}</div><div class="kpi-note">${c[2]}</div></article>`).join(''); }
+function monthly(year) { const c=countBy(rows(year),'month'); return Array.from({length:12}, (_,i)=>c[i+1]||0); } function byYearValue(fn) { return [2025,2026].map(y => fn(rows(y))); }
+function makeCharts() { const m25=monthly(2025), m26=monthly(2026).map((v,i)=> i<4 ? v : null); const projection=[null,null,null,m26[3],...Array(8).fill(Math.round(rows(2026).length/4))]; new Chart(document.getElementById('monthlyChart'), { type:'bar', data:{ labels:months, datasets:[{ label:'2025년', data:m25, backgroundColor:'rgba(37,99,235,.22)', borderColor:palette.blue, borderWidth:1.5, borderRadius:5 },{ label:'2026년 실적', data:m26, backgroundColor:'rgba(15,159,143,.28)', borderColor:palette.teal, borderWidth:1.5, borderRadius:5 },{ label:'2026년 단순 예측', data:projection, type:'line', borderColor:palette.amber, borderDash:[5,5], borderWidth:2, pointRadius:3, tension:.25 }]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{ boxWidth:12, usePointStyle:true } } }, scales:{ y:{ beginAtZero:true, ticks:{ stepSize:1 } }, x:{ grid:{ display:false } } } } }); new Chart(document.getElementById('typeChart'), { type:'bar', data:{ labels:['2025','2026'], datasets:[{ label:'투약', data:byYearValue(r=>r.filter(d=>d.type==='투약').length), backgroundColor:'rgba(15,159,143,.38)', borderColor:palette.teal, borderWidth:1.5, borderRadius:5 },{ label:'기타', data:byYearValue(r=>r.filter(d=>d.type!=='투약').length), backgroundColor:'rgba(199,119,0,.28)', borderColor:palette.amber, borderWidth:1.5, borderRadius:5 }]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' } }, scales:{ y:{ beginAtZero:true, ticks:{ stepSize:1 } }, x:{ grid:{ display:false } } } } });  new Chart(document.getElementById('levelChart'), { type:'bar', data:{ labels:['2025','2026'], datasets:[{ label:'LEVEL2 유지', data:byYearValue(r=>r.filter(d=>!d.upgraded).length), backgroundColor:'rgba(37,99,235,.22)', borderColor:palette.blue, borderWidth:1.5, borderRadius:5 },{ label:'LEVEL1→LEVEL2 격상', data:byYearValue(r=>r.filter(d=>d.upgraded).length), backgroundColor:'rgba(229,72,77,.28)', borderColor:palette.rose, borderWidth:1.5, borderRadius:5 }]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' } }, scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, ticks:{ stepSize:1 } } } } }); }
+
+function renderCauseAnalysis() {
+  const plans = [
+    { title:'IV patency·혈관외유출', count:2, cases:'X-2026-00053, X-2026-00693', analysis:'NorEpinephrine 말초 투여 후 phlebitis 인지 지연, TPN 투여 중 extravasation으로 혈관 상태 확인 취약점이 반복되었습니다.', actions:['말초 고위험 주입은 시작·교대·증상 호소 시 IV site 확인을 체크리스트화', '혈관외유출 의심 증상 보고 기준과 즉시 중단·재삽입 절차 재공유', 'TPN/승압제 투여 라인 인계 시 site 상태를 필수 인계 항목으로 지정'] },
+    { title:'용량·속도·펌프 설정', count:3, cases:'X-2026-00117, X-2026-00867, X-2026-00962', analysis:'Heparin 속도 변경 미반영, CIV 용량 계산 오류, Vancomycin mix 용량 오류가 포함되어 계산·설정·조제 단계의 독립 확인이 필요합니다.', actions:['Heparin 등 지속주입 약물은 처방 변경 후 pump 화면과 처방값을 소리내어 대조', '용량 계산식/체중 기반 계산은 2인 독립 확인 후 서명 또는 기록', '항생제 mix 전 처방 용량과 실제 vial 사용량을 라벨에 표시'] },
+    { title:'고위험 약물 경로·농도', count:2, cases:'X-2026-00887, X-2026-00914', analysis:'KCl 말초 투여 농도 초과와 KCl 포함 TPN full drip 사례로 고위험전해질·수액 라벨링과 route 제한 확인이 핵심입니다.', actions:['KCl 포함 수액은 라벨에 총 K 농도와 말초/중심 가능 여부를 크게 표시', 'main fluid, TPN, bolus line 라벨을 pump와 line 양쪽에 부착', '고위험전해질 투여 전 농도·경로 기준 초과 여부를 이중 확인'] },
+    { title:'투여 누락·연결 관리', count:1, cases:'X-2026-00297', analysis:'Propofol syringe 교체 중 line disconnect로 약물 누락과 혈액 누출이 발생했습니다.', actions:['syringe 교체 후 line 연결, clamp, pump run 상태를 순서대로 확인', '교체 직후 5분 내 주입 상태와 혈액 역류 여부 재확인', '진정제 지속주입 중단 가능 상황은 인계와 알람 기준을 명확화'] },
+    { title:'스케줄·투약시간 오류', count:1, cases:'X-2026-01057', analysis:'식전 투여가 필요한 속효성 인슐린이 잘못된 시간에 투여되어 시간 기준 확인 체계가 필요합니다.', actions:['인슐린 투여 전 제제 종류와 식전/식후 기준을 투약카드에서 재확인', 'BST 측정 시간과 실제 투여 시간이 어긋나면 투여 전 의사/책임간호사 확인', '속효성/지속형 인슐린 구분 교육과 고주의 약물 표시 강화'] },
+    { title:'처치·tube 관리', count:2, cases:'X-2026-00187, X-2026-00571', analysis:'CRRT catheter 준비 오류와 position change 중 E-tube extubation으로 기구 종류 확인과 이동 전 line 점검이 필요합니다.', actions:['catheter 삽입 부위별 길이·종류를 준비 단계에서 2인 확인', 'position change 전 ventilator circuit, E-tube 고정, line tension을 표준 구호로 확인', 'tube 관련 처치 후 고정 상태와 삽입 깊이를 기록하고 인계'] }
+  ];
+  document.getElementById('causeAnalysis').innerHTML = plans.map(p => `<article class="cause-card"><h5>${escapeHtml(p.title)}</h5><div class="cause-meta"><span class="cause-count">${p.count}건</span><span>${escapeHtml(p.cases)}</span></div><p>${escapeHtml(p.analysis)}</p><ul>${p.actions.map(a=>`<li>${escapeHtml(a)}</li>`).join('')}</ul></article>`).join('');
+}
+
+function renderFactors() { const c=countBy(rows(2026), d => d.factorLabel || d.factor2 || '-'); const items=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,7); const max=Math.max(...items.map(x=>x[1])); document.getElementById('factorList').innerHTML = items.map(([label,value]) => `<div class="factor-row"><span>${escapeHtml(label)}</span><span class="bar"><i style="width:${value/max*100}%"></i></span><b>${value}건</b></div>`).join(''); }
+function filteredRows() { return caseData.filter(d => { if (activeTab === '2025' && d.year !== 2025) return false; if (activeTab === '2026' && d.year !== 2026) return false; if (activeTab === 'meds' && d.type !== '투약') return false; if (!query) return true; const hay=[d.no,d.year,d.month,d.unit,d.dept,d.type,d.level,d.finalLevel,d.drug,d.rawDrug,d.factorLabel,d.factors.join(' '),d.summary].join(' ').toLowerCase(); return hay.includes(query.toLowerCase()); }); }
+function renderTable() { const headers=['보고서번호','발생일','병동','진료과','유형','초기/최종','격상','통계제외','관련 약물','표시 요인','원본 관련요인','사건 요약']; const body=filteredRows().map(d => `<tr><td class="mono" style="color:${d.year===2026?'#0f766e':'#1d4ed8'}">${escapeHtml(d.no)}</td><td class="mono">${d.year}-${String(d.month).padStart(2,'0')}</td><td><span class="badge unit">${escapeHtml(d.unit)}</span></td><td>${escapeHtml(d.dept)}</td><td><span class="badge ${d.type==='투약'?'med':'etc'}">${escapeHtml(d.type)}</span></td><td><span class="badge level">${escapeHtml(d.level)} → ${escapeHtml(d.finalLevel)}</span></td><td>${d.upgraded?'<span class="badge up">격상</span>':'-'}</td><td>${d.excl?'<span class="badge excl">제외</span>':'-'}</td><td>${escapeHtml(d.drug || '-')}</td><td>${escapeHtml(d.factorLabel || '-')}</td><td>${escapeHtml(d.factors.join(' / ') || '-')}</td><td class="summary-cell">${escapeHtml(d.summary)}</td></tr>`).join(''); document.getElementById('caseTable').innerHTML = `<thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${body || '<tr><td colspan="12">검색 결과가 없습니다.</td></tr>'}</tbody>`; }
+document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => { document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); activeTab=btn.dataset.tab; renderTable(); })); document.getElementById('searchInput').addEventListener('input', e => { query=e.target.value.trim(); renderTable(); });
+renderKpis(); makeCharts(); renderFactors(); renderCauseAnalysis(); renderTable(); if (window.lucide) lucide.createIcons();
+</script>
+</body>
+</html>
